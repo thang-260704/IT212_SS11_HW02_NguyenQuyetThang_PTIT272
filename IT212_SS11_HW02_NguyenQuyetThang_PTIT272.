@@ -1,0 +1,219 @@
+# IT212_SS11_HW02
+
+## Bài 2: Tối Ưu Prompt Sinh Docstring & Giải Thích Logic
+
+### Ghi chú
+
+* Do đề bài không cung cấp trực tiếp đoạn code cũ của hàm `cD`, trong bài làm này em giả định một đoạn code legacy phù hợp với mô tả nghiệp vụ.
+* Đoạn code có các biến đặt tên ngắn, khó hiểu như `a`, `b`, `c`.
+* Trong đó:
+
+  * `a` là tổng giá trị đơn hàng.
+  * `b` là hạng thành viên.
+  * `b = 1` tương ứng với khách hàng Silver.
+  * `b = 2` tương ứng với khách hàng Gold.
+  * `c` là trạng thái có sử dụng voucher freeship hay không.
+
+---
+
+## 1. Phân tích lỗ hổng của prompt thô sơ hiện tại
+
+### Prompt cũ
+
+```text
+Giải thích hàm này làm gì và thêm comment vào code giúp tôi: [Đoạn code]
+```
+
+### Lỗ hổng của prompt cũ
+
+* Prompt quá chung chung, không nêu rõ vai trò AI cần đóng.
+* Không cung cấp ngữ cảnh nghiệp vụ của hệ thống, ví dụ đây là logic tính chiết khấu trong dự án E-commerce.
+* Không yêu cầu AI map các biến khó hiểu sang ý nghĩa nghiệp vụ cụ thể.
+* Không nêu rõ `b = 1` là Silver, `b = 2` là Gold.
+* Không nêu rõ `c` là voucher freeship.
+* Không yêu cầu sinh Javadoc chuẩn cho class hoặc method.
+* Không yêu cầu comment inline cho các dòng logic phức tạp.
+* Không có ràng buộc giữ nguyên logic cũ, nên AI có thể tự ý refactor hoặc thay đổi thuật toán.
+* Không quy định định dạng đầu ra, khiến AI có thể trả lời lan man, giải thích dài nhưng không tạo ra code bảo trì được.
+
+### Rủi ro khi dùng prompt cũ
+
+* AI có thể hiểu sai ý nghĩa các biến `a`, `b`, `c`.
+* AI có thể giải thích sai nghiệp vụ chiết khấu.
+* AI có thể thêm comment chung chung, không giúp developer bảo trì code.
+* AI có thể tự suy diễn sai rằng `b` là loại đơn hàng, mức giảm giá hoặc trạng thái thanh toán.
+* AI có thể sửa logic gốc, gây rủi ro regression bug.
+* Kết quả đầu ra không thống nhất với ngôn ngữ nghiệp vụ của dự án.
+
+---
+
+## 2. Prompt tối ưu mới
+
+````markdown
+Đóng vai Senior Java Developer có kinh nghiệm bảo trì hệ thống E-commerce legacy.
+
+Mục tiêu:
+Phân tích đoạn code Java cũ bên dưới, giải thích logic nghiệp vụ đang được triển khai và bổ sung Javadoc/comment để đội ngũ hiện tại có thể bảo trì an toàn.
+
+Ngữ cảnh:
+Đây là hàm tính chiết khấu đơn hàng trong hệ thống TechShop. Developer cũ đã nghỉ việc, code không có comment và dùng tên biến khó hiểu. Đội ngũ hiện tại không muốn thay đổi logic vì sợ phát sinh regression bug.
+
+Mapping biến nghiệp vụ bắt buộc:
+- a = tổng giá trị đơn hàng trước khi áp dụng chiết khấu.
+- b = hạng thành viên của khách hàng.
+- b = 1 là Silver.
+- b = 2 là Gold.
+- c = khách hàng có sử dụng voucher freeship hay không.
+
+Ràng buộc:
+- Không được thay đổi logic xử lý hiện tại.
+- Không đổi tên class, tên method hoặc kiểu dữ liệu tham số.
+- Không tự ý thêm database, API, thư viện ngoài hoặc logic mới.
+- Chỉ bổ sung Javadoc chuẩn cho class/method.
+- Bổ sung comment inline cho các dòng logic phức tạp hoặc dễ gây hiểu nhầm.
+- Nếu có giả định nghiệp vụ, hãy ghi rõ trong comment, không được khẳng định như sự thật nếu code không thể hiện rõ.
+
+Định dạng đầu ra:
+- Phần 1: Giải thích ngắn gọn logic nghiệp vụ của hàm.
+- Phần 2: Mã nguồn Java đã được bổ sung Javadoc và comment inline, đặt trong code block Java.
+
+Đoạn code cần phân tích:
+
+```java
+public class DiscountCalculator {
+    public double cD(double a, int b, boolean c) {
+        double d = 0;
+
+        if (b == 1) {
+            d = a * 0.05;
+        } else if (b == 2) {
+            d = a * 0.10;
+        }
+
+        if (a > 1000000) {
+            d += a * 0.03;
+        }
+
+        if (c) {
+            d += 30000;
+        }
+
+        if (d > a * 0.3) {
+            d = a * 0.3;
+        }
+
+        return d;
+    }
+}
+```
+````
+
+---
+
+## 3. Kết quả chạy thử Prompt với AI
+
+### Phần 1: Giải thích ngắn gọn logic nghiệp vụ của hàm
+
+* Class `DiscountCalculator` dùng để tính tổng số tiền được giảm cho một đơn hàng.
+* Method `cD` nhận vào:
+
+  * `a`: tổng giá trị đơn hàng trước chiết khấu.
+  * `b`: hạng thành viên của khách hàng.
+  * `c`: trạng thái khách hàng có dùng voucher freeship hay không.
+* Nếu khách hàng là Silver (`b = 1`), hệ thống giảm 5% giá trị đơn hàng.
+* Nếu khách hàng là Gold (`b = 2`), hệ thống giảm 10% giá trị đơn hàng.
+* Nếu đơn hàng có giá trị lớn hơn 1,000,000 VND, hệ thống cộng thêm 3% chiết khấu.
+* Nếu khách hàng có voucher freeship (`c = true`), hệ thống cộng thêm 30,000 VND vào tổng giá trị ưu đãi.
+* Cuối cùng, tổng chiết khấu bị giới hạn tối đa ở mức 30% giá trị đơn hàng để tránh giảm quá nhiều.
+
+---
+
+### Phần 2: Mã nguồn Java đã bổ sung Javadoc và comment inline
+
+```java
+/**
+ * Calculates the total discount amount for an order in the TechShop E-commerce system.
+ *
+ * <p>This class contains legacy discount logic. The method and parameter names are kept
+ * unchanged to avoid regression bugs in existing code that may depend on the current API.</p>
+ */
+public class DiscountCalculator {
+
+    /**
+     * Calculates the discount amount for an order based on customer membership tier,
+     * order value, and freeship voucher usage.
+     *
+     * <p>Business variable mapping:</p>
+     * <ul>
+     *     <li>{@code a}: total order amount before discount.</li>
+     *     <li>{@code b}: customer membership tier.</li>
+     *     <li>{@code b = 1}: Silver customer.</li>
+     *     <li>{@code b = 2}: Gold customer.</li>
+     *     <li>{@code c}: whether the customer uses a freeship voucher.</li>
+     * </ul>
+     *
+     * <p>Business rules:</p>
+     * <ul>
+     *     <li>Silver customers receive a 5% discount.</li>
+     *     <li>Gold customers receive a 10% discount.</li>
+     *     <li>Orders over 1,000,000 VND receive an additional 3% discount.</li>
+     *     <li>Using a freeship voucher adds 30,000 VND to the total discount amount.</li>
+     *     <li>Total discount is capped at 30% of the order amount.</li>
+     * </ul>
+     *
+     * @param a total order amount before discount
+     * @param b customer membership tier; {@code 1} means Silver, {@code 2} means Gold
+     * @param c {@code true} if the customer uses a freeship voucher; otherwise {@code false}
+     * @return total discount amount after applying membership, order value, freeship voucher,
+     *         and maximum discount cap
+     */
+    public double cD(double a, int b, boolean c) {
+        double d = 0;
+
+        // Apply membership-based discount.
+        // b = 1 means Silver customer, eligible for 5% discount.
+        if (b == 1) {
+            d = a * 0.05;
+        } 
+        // b = 2 means Gold customer, eligible for 10% discount.
+        else if (b == 2) {
+            d = a * 0.10;
+        }
+
+        // Apply additional discount for high-value orders.
+        // Orders greater than 1,000,000 VND receive an extra 3% discount.
+        if (a > 1000000) {
+            d += a * 0.03;
+        }
+
+        // Add freeship voucher value to the total discount amount.
+        // Based on the legacy logic, the freeship voucher is represented as a fixed 30,000 VND benefit.
+        if (c) {
+            d += 30000;
+        }
+
+        // Cap the total discount at 30% of the order value.
+        // This prevents the total discount from exceeding the allowed business limit.
+        if (d > a * 0.3) {
+            d = a * 0.3;
+        }
+
+        return d;
+    }
+}
+```
+
+---
+
+## 4. Kết luận
+
+* Prompt cũ không đủ rõ ràng, thiếu vai trò, thiếu ngữ cảnh, thiếu ràng buộc và thiếu định dạng đầu ra.
+* Prompt tối ưu mới đã áp dụng đầy đủ 5 thành phần:
+
+  * Vai trò.
+  * Mục tiêu.
+  * Ngữ cảnh.
+  * Ràng buộc.
+  * Định dạng.
+* Nhờ đó, AI có thể hiểu đúng logic nghiệp vụ, map chính xác biến legacy và sinh Javadoc/comment hữu ích cho việc bảo trì.
+* Kết quả đầu ra giúp đội ngũ developer hiểu code cũ mà không cần thay đổi logic, từ đó giảm nguy cơ phát sinh regression bug.
